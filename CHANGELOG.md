@@ -9,6 +9,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 
 ## @rjsf/core
 
+- **BREAKING CHANGE:** Change `FormRef.reset()` to show each `anyOf`/`oneOf` field on the option a form mounting on the seed shows, or the one it showed after the last `reset(saved)`, where it kept the option the user picked if the data fit both. See [the upgrade guide](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/reset-shows-the-option-a-mount-on-the-seed-shows) ([#6008](https://github.com/rjsf-team/react-jsonschema-form/pull/6008), [#5944](https://github.com/rjsf-team/react-jsonschema-form/issues/5944))
 - Fix `Form` omitting, under `omitExtraData`, what the user typed into an `anyOf`/`oneOf` option a custom `AnyOfField` or `OneOfField` offers beyond the schema's list or in place of an option it hides, as extra data of the schema's option ([#6031](https://github.com/rjsf-team/react-jsonschema-form/pull/6031), [#6001](https://github.com/rjsf-team/react-jsonschema-form/issues/6001))
 
 # 7.0.0-beta.2 (2026-11-30)
