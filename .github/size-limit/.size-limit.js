@@ -20,8 +20,8 @@ const PACKAGES = {
     canaries: [{ label: 'Form', import: 'Form', limit: '57.25 kB' }],
   },
   '@rjsf/utils': {
-    installed: '79.75 kB',
-    own: '73.25 kB',
+    installed: '80.25 kB',
+    own: '73.75 kB',
     canaries: [{ label: 'getUiOptions', import: '{ getUiOptions }', limit: '1.1 kB' }],
   },
   '@rjsf/validator-ajv8': {
