@@ -274,6 +274,7 @@ export {
   getScoringTarget,
   getValidationTarget,
   isTupleSchema,
+  isValidOption,
   optionPlace,
   renderedOptionTitles,
   renderedOptionsUiSchema,
