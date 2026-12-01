@@ -13,7 +13,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 
 ## @rjsf/utils
 
-- Add an optional `entriesOrdered` parameter to `resolveUiSchema()`, which now merges an option's `ui:definitions` entry into the `uiSchema.oneOf`/`anyOf` entry of the option as written for a schema `retrieveSchema()` narrowed; pass `true` where the entries are in the narrowed order already ([#6029](https://github.com/rjsf-team/react-jsonschema-form/pull/6029), [#6010](https://github.com/rjsf-team/react-jsonschema-form/issues/6010))
+- Change `resolveUiSchema()` to merge an option's `ui:definitions` entry at the option's written position in a schema `retrieveSchema()` narrowed, and add an `entriesOrdered` parameter for entries already in the narrowed order ([#6029](https://github.com/rjsf-team/react-jsonschema-form/pull/6029), [#6010](https://github.com/rjsf-team/react-jsonschema-form/issues/6010))
 
 # 7.0.0-beta.2 (2026-11-30)
 
