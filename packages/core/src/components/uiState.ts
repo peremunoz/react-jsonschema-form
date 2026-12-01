@@ -719,7 +719,7 @@ export function createUiState() {
       option?: unknown,
     ) => {
       const current = selectionAt(path, list);
-      const learnsOption = option !== undefined && current?.index === index && current.option !== option;
+      const learnsOption = current?.index === index && current.option !== option;
       if (
         current === undefined ||
         !isHeldFor(current, data) ||
@@ -736,7 +736,7 @@ export function createUiState() {
         });
       } else if (learnsOption || (current.discriminator === undefined && discriminator !== undefined)) {
         // A selection made without naming the discriminator, or the option a custom field shows at its index, learns
-        // them here, before the edit
+        // them here, before the edit, and drops an option once the index shows the listed one again
         setSelection(path, list, {
           ...current,
           discriminator: current.discriminator ?? discriminator,
