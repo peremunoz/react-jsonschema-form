@@ -9,6 +9,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 
 ## @rjsf/core
 
+- **BREAKING CHANGE:** Change `FormRef.reset()` to show each `anyOf`/`oneOf` field on the option a form mounting on the seed shows, or the one it showed after the last `reset(saved)`, where it kept the option the user picked if the data fit both. See [the upgrade guide](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/reset-shows-the-option-a-mount-on-the-seed-shows) ([#6008](https://github.com/rjsf-team/react-jsonschema-form/pull/6008), [#5944](https://github.com/rjsf-team/react-jsonschema-form/issues/5944))
 - Fix `LayoutGridField` rendering none of the cells of a discriminated `oneOf`/`anyOf` option that pins no discriminator value while the data holds none, or a value no option pins that the option takes, so picking that option in the selector did nothing ([#6032](https://github.com/rjsf-team/react-jsonschema-form/pull/6032), [#6003](https://github.com/rjsf-team/react-jsonschema-form/issues/6003))
 
 ## @rjsf/utils
