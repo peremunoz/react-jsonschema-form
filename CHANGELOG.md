@@ -9,7 +9,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 
 ## @rjsf/core
 
-- Fix `LayoutGridField` rendering none of the cells of a discriminated `oneOf`/`anyOf` option that pins no discriminator value while the data holds none, so picking that option in the selector did nothing ([#6032](https://github.com/rjsf-team/react-jsonschema-form/pull/6032), [#6003](https://github.com/rjsf-team/react-jsonschema-form/issues/6003))
+- Fix `LayoutGridField` rendering none of the cells of a discriminated `oneOf`/`anyOf` option that pins no discriminator value while the data holds none, or a value no option pins that the option takes, so picking that option in the selector did nothing ([#6032](https://github.com/rjsf-team/react-jsonschema-form/pull/6032), [#6003](https://github.com/rjsf-team/react-jsonschema-form/issues/6003))
 
 ## @rjsf/utils
 
