@@ -18,7 +18,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 - Fix `getItemSchema()`, `getDefaultFormState()`, `omitExtraData()` and `sanitizeDataForNewSchema()` reading the items past a `prefixItems` or `items` tuple as undescribed where only `unevaluatedItems` describes them ([#6011](https://github.com/rjsf-team/react-jsonschema-form/pull/6011))
 - Fix `retrieveSchema()` and `getDefaultFormState()` throwing `Could not find a definition` for a `$ref` to an `$anchor` where the root schema declares no `$schema` ([#6011](https://github.com/rjsf-team/react-jsonschema-form/pull/6011))
 - Fix `createFieldTitleLookup()` finding no title for a field under a `$ref` to an `$anchor` where the root schema declares no `$schema`, so `applyValidatorErrorTitles()` left its key in the error's message ([#6011](https://github.com/rjsf-team/react-jsonschema-form/pull/6011))
-- Fix a precompiled validator throwing `No precompiled validator function was found` when the form scores an `anyOf`/`oneOf` option merged from two lists, such as a field's own and an `allOf` entry's or a `then`'s ([#6018](https://github.com/rjsf-team/react-jsonschema-form/pull/6018), [#5979](https://github.com/rjsf-team/react-jsonschema-form/issues/5979))
+- Fix a validator from `createPrecompiledValidator()` throwing `No precompiled validator function was found` when the form scores an `anyOf`/`oneOf` option merged from two lists, such as a field's own and an `allOf` entry's or a `then`'s ([#6018](https://github.com/rjsf-team/react-jsonschema-form/pull/6018), [#5979](https://github.com/rjsf-team/react-jsonschema-form/issues/5979))
 
 ## @rjsf/validator-ajv8
 
