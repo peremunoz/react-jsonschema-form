@@ -9,6 +9,7 @@ https://github.com/rjsf-team/react-jsonschema-form/blob/main/packages/docs/docs/
 
 ## @rjsf/core
 
+- **BREAKING CHANGE:** Change `FormRef.reset()` to show each `anyOf`/`oneOf` field on the option a form mounting on the seed shows, or the one it showed after the last `reset(saved)`, where it kept the option the user picked if the data fit both. See [the upgrade guide](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/reset-shows-the-option-a-mount-on-the-seed-shows) ([#6008](https://github.com/rjsf-team/react-jsonschema-form/pull/6008), [#5944](https://github.com/rjsf-team/react-jsonschema-form/issues/5944))
 - **BREAKING CHANGE:** Fix `Form` rendering an array field's tuple from the one a `then`, `else` or `dependencies` schema declares for it alone, leaving out the items past that tuple's length and each item's own constraints, where it now renders and fills each position from both. See [the upgrade guide](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/then-else-shorter-tuple-keeps-field-tuple-items) ([#6024](https://github.com/rjsf-team/react-jsonschema-form/pull/6024), [#6000](https://github.com/rjsf-team/react-jsonschema-form/issues/6000), [#5976](https://github.com/rjsf-team/react-jsonschema-form/issues/5976))
 
 ## @rjsf/utils
