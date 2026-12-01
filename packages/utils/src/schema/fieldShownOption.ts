@@ -29,6 +29,7 @@ import { readProvenance } from './graph/provenance.ts';
 import retrieveSchema, { getValidationTarget, OPTION_KEYWORDS } from './retrieveSchema.ts';
 import {
   equalButForAnnotations,
+  isBranchBuilt,
   isHandedBack,
   keepsDefaultsOf,
   namedDefinition,
@@ -53,21 +54,45 @@ export function rendersOptionsAsSelect<S extends StrictRJSFSchema = RJSFSchema>(
  * options, or else the schema itself
  */
 function sourcesOf(schema: unknown): readonly unknown[] {
+  return stepsToSources(schema).map(([source]) => source);
+}
+
+/** A merge of lists taking an option: its place among the merge's sources, and whether it came from a branch's list
+ * merged over the field's, see `isBranchBuilt()`
+ */
+type MergeStep = readonly [number, boolean];
+
+/** Returns each option `sourcesOf()` reads `schema` as built from, with the merges of lists that took it, outermost
+ * first
+ */
+function stepsToSources(schema: unknown): (readonly [unknown, readonly MergeStep[]])[] {
   const sources = isObject(schema) ? sourcesOfOption(schema) : undefined;
-  return sources ? sources.flatMap(sourcesOf) : [schema];
+  const branch = isObject(schema) && isBranchBuilt(schema);
+  return sources
+    ? sources.flatMap((source, at) =>
+        stepsToSources(source).map(([leaf, steps]) => [leaf, [[at, branch && at > 0], ...steps]] as const),
+      )
+    : [[schema, []]];
+}
+
+/** Returns the schema the root declares for `entry`, an option `retrieveSchema()` handed out, which a merge of lists
+ * may have rebuilt, see `sourcesOfOption()`
+ */
+function declaredOption<S extends StrictRJSFSchema>(entry: unknown, rootSchema: S): unknown {
+  if (!isSchemaObject<S>(entry)) {
+    return entry;
+  }
+  const { graph, node } = nodeOfSchema<S>(entry, rootSchema);
+  const declared = graph.node(node);
+  /* v8 ignore next -- an object the root holds, or adopts beside it, is an object node, as is a field handed out */
+  return declared.kind === 'schema' ? declared.raw : entry;
 }
 
 /** Returns the options `entry`, an option `retrieveSchema()` handed out, was built from, one from each list a merge of
  * lists rebuilt it from, in the order they were merged, or else `entry` itself
  */
 function builtFrom<S extends StrictRJSFSchema>(entry: unknown, rootSchema: S): readonly unknown[] {
-  if (!isSchemaObject<S>(entry)) {
-    return sourcesOf(entry);
-  }
-  const { graph, node } = nodeOfSchema<S>(entry, rootSchema);
-  const declared = graph.node(node);
-  /* v8 ignore next -- an object the root holds, or adopts beside it, is an object node, as is a field handed out */
-  return declared.kind === 'schema' ? sourcesOf(declared.raw) : [];
+  return sourcesOf(declaredOption<S>(entry, rootSchema));
 }
 
 /** Returns the place in `rootSchema` of `option`, an option `retrieveSchema()` handed out: the pointer
@@ -355,11 +380,12 @@ function definitionOf<S extends StrictRJSFSchema>(source: S, rootSchema: S): S |
  * merge of lists built: the names of the options it was built from, each named once, in the order they were merged,
  * joined pairwise by `translateString`'s `TranslatableString.MergedOptionTitle`, where at least two differ. The option
  * of the field's own list it was built from is named by its uiSchema entry's title first, see
- * `renderedOptionsUiSchema()`, and each other option by its `title`; one a later option equals but for its annotations
- * only relabels, so the later's name alone stands for both, even as the only one, unless the uiSchema names the
- * earlier; an option a branch declares is later than an `allOf` entry's, and one of the same name only repeats
- * the earlier. A later option repeating more than one option of a list renames none of them, nor does one leaving out
- * a `default` the earlier gives, unless it outranks it, as a branch's does an `allOf` entry's. Where one of them is
+ * `renderedOptionsUiSchema()`, and each other option by its `title`; options equal but for their annotations only
+ * relabel each other, so the name of the one whose annotations the option renders stands for them all, even as the
+ * only one, unless the uiSchema names another: a branch's list's over the options it is merged over, else the first
+ * the merge took, as a conjunction keeps the first's; one of the same name only repeats the other. An option repeating
+ * more than one option of a list it wins over renames none of them, nor does one leaving out a `default` the
+ * several it echoes give, unless a branch's list was merged over theirs (#5985, #6002). Where one of them is
  * named, an untitled one is named by its place in its list, as `TranslatableString.OptionPrefix` gives it. An option
  * built from one, or from options naming no two names, has none, and is labelled as any other option is, as is one
  * whose entry names it where the entries describe the options at their positions, as for a field whose lists sit only
@@ -416,7 +442,8 @@ export function renderedOptionTitles<
     const isWritten = (source: unknown) => writtenAt !== undefined && source === writtenOption;
     const own = sources.map((source) => optionName(source, rootSchema, isWritten(source) ? entry : undefined));
     const fromUi = sources.map((source) => isWritten(source) && optionName(undefined, rootSchema, entry) !== undefined);
-    return { own, fromUi, sources, writtenAt, writtenOption };
+    const steps = stepsToSources(declaredOption<S>(listed.options[position], rootSchema)).map(([, path]) => path);
+    return { own, fromUi, sources, steps, writtenAt, writtenOption };
   });
   // The options each source repeats but for their annotations, by the position of their list, since an `allOf` entry
   // relabelling one option is another list
@@ -439,7 +466,7 @@ export function renderedOptionTitles<
     if (!pair) {
       return undefined;
     }
-    const { own, fromUi, sources, writtenAt, writtenOption } = pair;
+    const { own, fromUi, sources, steps, writtenAt, writtenOption } = pair;
     // An option is numbered by where the root lists it, since a pair the merge left out shifts the order it took the
     // options in. shortcut: an option the root doesn't hold is numbered in that order; upgrade if one is mislabelled
     const pointerOf = (source: unknown) => {
@@ -458,33 +485,48 @@ export function renderedOptionTitles<
         ? Number(place[1])
         : [...new Set<unknown>(built.map((each) => each[slot]).filter((each) => each !== undefined))].indexOf(source);
     };
+    // Of two sources, the merge that took both keeps the annotations of the one a branch's list merged over the other
+    // holds, else of the first, as a conjunction keeps the first's. Returns whether `slot`'s won over `other`'s, and
+    // whether a branch's did
+    const versus = (slot: number, other: number) => {
+      const [mine, theirs] = [steps[slot], steps[other]];
+      const depth = mine.findIndex(([at], level) => at !== theirs[level]?.[0]);
+      if (depth < 0) {
+        return { wins: false, byBranch: false };
+      }
+      const [[at, branch], [otherAt, otherBranch]] = [mine[depth], theirs[depth]];
+      const later = at > otherAt ? branch : otherBranch;
+      return { wins: at > otherAt === later, byBranch: later };
+    };
     // Sources equal but for their annotations only relabel each other, so each such group is named once: by the name the
-    // uiSchema gives one, else the latest name among them, at the first place written with it, or the first where none
-    // is named, since an untitled one names none. One a branch declares is later than one an `allOf` entry or the field
-    // declares, whichever the merge took first
-    // A token after a keyword holding subschemas by name is a name, as a property called `then`, not a keyword
-    const ranks = sources.map(
-      (source) =>
-        pointerOf(source).match(
-          /(?<!\/(?:properties|patternProperties|definitions|\$defs|dependencies|dependentSchemas))\/(?:then|else|dependencies)(?=\/)/g,
-        )?.length ?? 0,
-    );
-    // A later source relabels an earlier one only where it repeats no other option of a list but a later one it doesn't
-    // outrank, as a branch's source outranks a later `allOf` entry's, so the options it stands for read apart, and,
-    // unless it outranks it, drops no `default` of its, since one without a `default` stands for each option differing
-    // in theirs rather than renaming it
-    const relabels = (slot: number, best: number) =>
-      (ranks[slot] === ranks[best]
-        ? slot > best && keepsDefaultsOf(sources[slot], sources[best])
-        : ranks[slot] > ranks[best]) &&
-      (repeats.get(sources[slot]) ?? []).every((list, at) => list.size < 2 || (at > slot && ranks[at] >= ranks[slot]));
+    // uiSchema gives one, else the name of the one whose annotations the rendered option took, at the first place
+    // written with it, or the first where none is named, since an untitled one names none
+    // A source relabels one it won over only where it repeats no other option of a list but one that won over it, so
+    // the options it stands for read apart, and, unless a branch's won, drops no `default` of one of several it echoes,
+    // since one without a `default` stands for each option differing in theirs rather than renaming it
+    const relabels = (slot: number, best: number) => {
+      const { wins, byBranch } = versus(slot, best);
+      const echoesSeveral = ((repeats.get(sources[slot]) ?? [])[best]?.size ?? 0) > 1;
+      return (
+        wins &&
+        (byBranch ||
+          !echoesSeveral ||
+          keepsDefaultsOf(namedDefinition(sources[slot], resolve), namedDefinition(sources[best], resolve))) &&
+        // `repeats` reads every option's sources, and another option can be built from more than this one
+        (repeats.get(sources[slot]) ?? []).every(
+          (list, at) => list.size < 2 || (at !== slot && at < steps.length && versus(at, slot).wins),
+        )
+      );
+    };
     const groups = sources.map((source) =>
       sources.findIndex((other) => equalButForAnnotations(source, other, resolve)),
     );
     const placeOfGroup = (group: number) => {
       const members = [...groups.keys()].filter((slot) => groups[slot] === group);
-      const titled = members.filter((slot) => own[slot] !== undefined).sort((one, other) => ranks[one] - ranks[other]);
-      // Read from the lowest rank, since the merge takes a branch's list before the entries it lists the field in
+      const titled = members
+        .filter((slot) => own[slot] !== undefined)
+        .sort((one, other) => (versus(one, other).wins ? 1 : -1));
+      // Read from the one each other won over, whichever order the merge took them in
       const latest = titled.reduce((best, slot) => (relabels(slot, best) ? slot : best), titled[0]);
       return (
         members.find((slot) => fromUi[slot]) ??
